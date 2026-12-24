@@ -1,0 +1,9 @@
+FIRMWARE DE TESTE DE HARDWARE (cartao SD, porta USB, altifalante)
+
+1. No GitHub, cria um repositorio NOVO (vazio).
+2. Carrega TODO o conteudo desta pasta, incluindo a pasta escondida ".github".
+   (Add file > Upload files; arrasta tudo. A pasta .github tem de ir tambem.)
+3. Abre o separador Actions: a compilacao arranca sozinha (demora varios minutos).
+4. No fim, em "Artifacts" descarrega firmware-rev3_x (comeca por este).
+   Se falhar, abre a execucao e copia o texto da caixa "Resumo do erro" no fundo da pagina.
+5. Grava o ficheiro hwtest-rev3_x.bin no endereco 0x0 pela porta USB-C "USB TO UART".
