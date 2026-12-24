@@ -1,0 +1,59 @@
+name: Compilar firmware
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.5
+    strategy:
+      fail-fast: false
+      matrix:
+        rev: [rev3_x, rev1_3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar (${{ matrix.rev }})
+        shell: bash
+        run: |
+          git config --global --add safe.directory '*'
+          . $IDF_PATH/export.sh
+          set -o pipefail
+          {
+            idf.py --version
+            idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.${{ matrix.rev }}" set-target esp32p4
+            idf.py build
+            idf.py merge-bin
+            cp build/merged-binary.bin build/hwtest-${{ matrix.rev }}.bin
+          } 2>&1 | tee build.log
+          ls -la build
+
+      - name: Resumo do erro (se falhar)
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo '## Ultimas linhas do registo'
+            echo '```'
+            grep -n -i -E "error|undefined reference|fatal|failed" build.log | tail -n 30
+            echo '--- fim do registo ---'
+            tail -n 40 build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar registo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: registo-${{ matrix.rev }}
+          path: build.log
+          if-no-files-found: warn
+
+      - name: Guardar firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.rev }}
+          path: build/hwtest-${{ matrix.rev }}.bin
+          if-no-files-found: error
